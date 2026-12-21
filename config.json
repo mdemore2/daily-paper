@@ -1,0 +1,47 @@
+{
+  "page_order": ["home", "xkcd", "news", "surf", "weather", "wikipedia", "cleardarksky", "info"],
+  "pages": {
+    "home": {
+      "title": "Welcome",
+      "data_source": "static"
+    },
+    "xkcd": {
+      "title": "XKCD Comic",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "news": {
+      "title": "NPR News",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "surf": {
+      "title": "Tide & Surf",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "weather": {
+      "title": "Weather & Moon",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "wikipedia": {
+      "title": "Featured Wiki Article",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "cleardarksky": {
+      "title": "Night Sky View",
+      "data_source": "api",
+      "api_endpoint": "/api/next_page"
+    },
+    "info": {
+      "title": "Info",
+      "data_source": "static"
+    }
+  },
+  "display": {
+    "refresh_interval_seconds": 300,
+    "device_type": "inky_impressions"
+  }
+}
