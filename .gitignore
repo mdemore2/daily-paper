@@ -149,8 +149,9 @@ activemq-data/
 # SageMath parsed files
 *.sage.py
 
-# Environments
+# Environments and local Hermes worktrees
 .env
+.worktrees/
 .envrc
 .venv
 env/
