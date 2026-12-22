@@ -1,6 +1,6 @@
 # Daily Paper
 
-Home e-paper display for a 13.3-inch Pimoroni Inky Impression on a Raspberry Pi Zero 2 W.
+Home e-paper display for a 13.3-inch Pimoroni Inky Impression on a Raspberry Pi Zero W.
 
 ## Architecture
 
@@ -23,7 +23,7 @@ No credentials or location are needed for the static page. When adding live view
 
 ## Pi client
 
-Attach the Pi Zero 2 W to the Inky Impression's 40-pin header and install Pimoroni's Inky library using [their installation guide](https://learn.pimoroni.com/article/getting-started-with-inky-impression). In the Python environment with Inky and Pillow available, install the client's `.env` loader:
+Attach the Pi Zero W to the Inky Impression's 40-pin header and install Pimoroni's Inky library using [their installation guide](https://learn.pimoroni.com/article/getting-started-with-inky-impression). In the Python environment with Inky and Pillow available, install the client's `.env` loader:
 
 ```sh
 python -m pip install python-dotenv
