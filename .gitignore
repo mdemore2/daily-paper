@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments and local Hermes worktrees
 .env
+.env.*
+!.env.example
 .worktrees/
 .envrc
 .venv

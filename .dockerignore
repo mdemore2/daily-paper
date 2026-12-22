@@ -1,0 +1,9 @@
+.git
+.worktrees
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+*.png
+tests

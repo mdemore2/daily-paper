@@ -32,25 +32,12 @@ def make_page(resolution: tuple[int, int]) -> Image.Image:
     return image
 
 
-def show_page(display) -> None:
-    """Send one page to the attached Inky and refresh it once."""
-    display.set_image(make_page(display.resolution))
-    display.show()
-
-
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Show one Daily Paper test page.")
-    parser.add_argument("--preview", type=Path, help="Save a 1600x1200 PNG instead of accessing hardware")
+    parser = argparse.ArgumentParser(description="Preview one Daily Paper service page.")
+    parser.add_argument("--preview", required=True, type=Path, help="Save a 1600x1200 PNG without accessing hardware")
     args = parser.parse_args(argv)
-    if args.preview:
-        make_page((1600, 1200)).save(args.preview, format="PNG")
-        print(f"Preview saved to {args.preview}")
-    else:
-        from inky.auto import auto
-
-        display = auto()
-        show_page(display)
-        print("Page sent to Inky display")
+    make_page((1600, 1200)).save(args.preview, format="PNG")
+    print(f"Preview saved to {args.preview}")
 
 
 if __name__ == "__main__":

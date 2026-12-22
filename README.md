@@ -2,29 +2,45 @@
 
 Home e-paper display for a 13.3-inch Pimoroni Inky Impression on a Raspberry Pi Zero 2 W.
 
-## First milestone: a static screen
+## Architecture
 
-`static_view.py` draws one offline proof-of-life page and refreshes the display once. It does **not** call the FastAPI service or cycle views yet. The existing `main.py` and `renderer_service.py` are prototypes for future work; `renderer_service.py` does not currently run.
+- **Docker host on your local network:** `page_service.py` renders a 1600×1200 PNG at `GET /api/next-image`. For this first milestone it returns the same static page on every request; future views will rotate on the server.
+- **Pi:** `pi_display.py` fetches the PNG, validates it against the detected panel resolution, and calls Inky `set_image()` / `show()`. It fetches immediately on startup, then every 300 seconds by default. The Pi does not render page layouts or need the service's API keys.
+- The older `main.py` / `renderer_service.py` are prototypes, not the active display path.
 
-### Preview without a Pi
+Keep the service on a trusted LAN: the image endpoint has no authentication. Do not expose port 8000 to the public internet.
 
-Install Pillow in your Python environment, then:
+## Service (Docker host)
 
 ```sh
-python static_view.py --preview preview.png
+docker build -t daily-paper-service .
+docker run --rm --name daily-paper-service -p 8000:8000 daily-paper-service
+# In another terminal, test from the Docker host:
+curl -f http://localhost:8000/api/next-image -o next.png
+```
+
+No credentials or location are needed for the static page. When adding live views, create a private `.env` from `.env.example` and pass it to Docker with `--env-file .env`. Never commit the real `.env`.
+
+## Pi client
+
+Attach the Pi Zero 2 W to the Inky Impression's 40-pin header and install Pimoroni's Inky library using [their installation guide](https://learn.pimoroni.com/article/getting-started-with-inky-impression). In the Python environment with Inky and Pillow available, install the client's `.env` loader:
+
+```sh
+python -m pip install python-dotenv
+cp .env.example .env
+# Edit PAGE_SERVICE_URL in .env to the Docker host's LAN address.
+# Set REFRESH_SECONDS=60 temporarily for one-minute testing; default is 300.
+python pi_display.py
+```
+
+Use `deploy/daily-paper.service.example` to start the client at boot: replace `YOUR_PI_USER` and the Python/repo paths with those on your Pi, copy it to `/etc/systemd/system/daily-paper.service`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now daily-paper`. Check `journalctl -u daily-paper -f` for errors. The service waits for networking and the client retains the last displayed image when a fetch fails.
+
+## Local verification without hardware
+
+```sh
+python -m pip install -r requirements-service.txt python-dotenv httpx
 python -m unittest discover -s tests -v
+python static_view.py --preview preview.png
 ```
 
-The preview is a 1600×1200 PNG. The preview command does not import `inky` or access hardware.
-
-### Show it on the Pi
-
-Attach the Pi Zero 2 W to the Inky Impression's 40-pin header and set up the Pimoroni Inky Python library using [Pimoroni's installation guide](https://learn.pimoroni.com/article/getting-started-with-inky-impression). Activate the Python environment in which Inky and Pillow are installed. From this repo:
-
-```sh
-python static_view.py
-```
-
-The script auto-detects the panel, renders at its reported resolution, and calls `set_image()` then `show()` once. It has not been tested against Mark's physical display yet.
-
-For later data-driven views, keep API keys and location data in a local `.env` file. `.env` is git-ignored; do not commit it. The static page requires neither keys nor location settings.
+The preview is generated on your development machine or Docker host, not on the Pi. The physical display and Docker deployment still need testing on your hardware.
