@@ -1,12 +1,15 @@
 import io
 import os
+import signal
 import struct
 import tempfile
 import unittest
 import zlib
+from threading import Event
+from types import SimpleNamespace
 from email.message import Message
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import URLError
 
 from PIL import Image
@@ -107,12 +110,35 @@ class PiDisplayTests(unittest.TestCase):
 
         self.assertEqual(refresh.call_count, 2)
         self.assertEqual(sleeps, [60, 60])
+    def test_loop_stops_after_current_refresh_when_requested(self):
+        stop = Event()
+        def refresh(*_):
+            stop.set()
+        with patch("pi_display.display_next_image", side_effect=refresh) as update:
+            run_loop(object(), "http://192.0.2.1:8000", 60, stop_event=stop)
+        update.assert_called_once()
     def test_main_starts_loop_with_loaded_settings_and_display(self):
         display = object()
         with patch("pi_display.load_settings", return_value=("http://192.0.2.1:8000", 300)):
             with patch("pi_display.run_loop") as loop:
                 main(display_factory=lambda: display)
-        loop.assert_called_once_with(display, "http://192.0.2.1:8000", 300)
+        self.assertEqual(loop.call_args.args, (display, "http://192.0.2.1:8000", 300))
+        self.assertIsInstance(loop.call_args.kwargs["stop_event"], Event)
+    def test_sigterm_stops_client_and_releases_inky_resources(self):
+        display = SimpleNamespace(_gpio=Mock(), _spi_bus=Mock())
+        with patch("pi_display.load_settings", return_value=("http://192.0.2.1:8000", 300)):
+            with patch("signal.getsignal", return_value=signal.SIG_DFL):
+                with patch("signal.signal") as install:
+                    with patch("pi_display.run_loop") as loop:
+                        def terminate(*args, **kwargs):
+                            handlers = {call.args[0]: call.args[1] for call in install.call_args_list}
+                            handlers[signal.SIGTERM](signal.SIGTERM, None)
+                        loop.side_effect = terminate
+                        main(display_factory=lambda: display)
+        self.assertTrue(loop.call_args.kwargs["stop_event"].is_set())
+        display._spi_bus.close.assert_called_once_with()
+        display._gpio.release.assert_called_once_with()
+        install.assert_any_call(signal.SIGTERM, signal.SIG_DFL)
 
 
 if __name__ == "__main__":

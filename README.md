@@ -33,7 +33,7 @@ cp .env.example .env
 python pi_display.py
 ```
 
-Use `deploy/daily-paper.service.example` to start the client at boot: replace `YOUR_PI_USER` and the Python/repo paths with those on your Pi, copy it to `/etc/systemd/system/daily-paper.service`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now daily-paper`. Check `journalctl -u daily-paper -f` for errors. The service waits for networking and the client retains the last displayed image when a fetch fails.
+Use `deploy/daily-paper.service.example` to start the client at boot: replace `YOUR_PI_USER` and the Python/repo paths with those on your Pi, copy it to `/etc/systemd/system/daily-paper.service`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now daily-paper`. Check `journalctl -u daily-paper -f` for errors. The service waits for networking and the client retains the last displayed image when a fetch fails. On `SIGTERM` (including `systemctl stop daily-paper`) or Ctrl-C, the client finishes the current refresh and releases the Inky GPIO/SPI handles; the e-paper image remains on screen. Stop the systemd service before running another Inky script so the two processes do not compete for the same pins.
 
 ## Local verification without hardware
 

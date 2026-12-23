@@ -3,6 +3,8 @@
 from io import BytesIO
 import os
 from pathlib import Path
+import signal
+from threading import Event
 import time
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -61,14 +63,33 @@ def display_next_image(display, base_url: str) -> None:
     display.show()
 
 
-def run_loop(display, base_url: str, interval: int, sleep=time.sleep) -> None:
-    """Fetch immediately, then repeat; preserve the last image on errors."""
-    while True:
+def run_loop(display, base_url: str, interval: int, sleep=time.sleep, stop_event: Event | None = None) -> None:
+    """Fetch immediately, then repeat until stopped; preserve the last image on errors."""
+    while stop_event is None or not stop_event.is_set():
         try:
             display_next_image(display, base_url)
         except (URLError, OSError, ValueError) as error:
             print(f"Display update failed; retaining last image: {error}", flush=True)
-        sleep(interval)
+        if stop_event is None:
+            sleep(interval)
+        else:
+            stop_event.wait(interval)
+
+
+def release_display(display) -> None:
+    """Release the Inky 13.3 driver's GPIO request and SPI bus on exit."""
+    close = getattr(display, "close", None)
+    if callable(close):
+        close()
+        return
+    try:
+        spi = getattr(display, "_spi_bus", None)
+        if spi is not None:
+            spi.close()
+    finally:
+        gpio = getattr(display, "_gpio", None)
+        if gpio is not None:
+            gpio.release()
 
 
 def main(display_factory=None) -> None:
@@ -77,7 +98,20 @@ def main(display_factory=None) -> None:
         from inky.auto import auto
 
         display_factory = auto
-    run_loop(display_factory(), base_url, interval)
+    display = display_factory()
+    stop = Event()
+    previous_handlers = {}
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            previous_handlers[sig] = signal.getsignal(sig)
+            signal.signal(sig, lambda _signum, _frame: stop.set())
+        run_loop(display, base_url, interval, stop_event=stop)
+    finally:
+        try:
+            release_display(display)
+        finally:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
 
 
 if __name__ == "__main__":
