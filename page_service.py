@@ -13,5 +13,5 @@ app = FastAPI(title="Daily Paper page service")
 def next_image() -> Response:
     """For now every request returns the same static page; cycling comes later."""
     buffer = BytesIO()
-    make_page((1600, 1200)).save(buffer, format="PNG")
+    make_page((1200, 1600)).save(buffer, format="PNG")
     return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
