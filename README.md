@@ -4,22 +4,31 @@ Home e-paper display for a 13.3-inch Pimoroni Inky Impression on a Raspberry Pi 
 
 ## Architecture
 
-- **Docker host on your local network:** `page_service.py` renders a 1200×1600 portrait PNG at `GET /api/next-image`. The Docker image installs DejaVu fonts so text stays at its intended size; rendering fails explicitly if they are missing. For this first milestone it returns the same static page on every request; future views will rotate on the server.
+- **Docker host on your local network:** `page_service.py` renders a 1200×1600 portrait PNG at `GET /api/next-image`. The Docker image installs DejaVu fonts so text stays at its intended size. Requests alternate between the latest xkcd comic (with credit) and up to five NPR headlines. The Pi never calls those providers or renders page layouts.
 - **Pi:** `pi_display.py` fetches the portrait PNG, validates its dimensions, rotates it 90° to the panel's native 1600×1200 buffer, and calls Inky `set_image()` / `show()`. If the page is upside down on your mounting, set `DISPLAY_ROTATION=270` in the Pi's private `.env`. It fetches immediately on startup, then every 300 seconds by default. The Pi does not render page layouts or need the service's API keys.
 - The older `main.py` / `renderer_service.py` are prototypes, not the active display path.
 
-Keep the service on a trusted LAN: the image endpoint has no authentication. Do not expose port 8000 to the public internet.
+Keep the service on a trusted LAN: the image endpoint has no authentication. Do not expose port 8765 to the public internet. The older `config.json` / `main.py` prototype lists more page ideas; weather, surf, Wikipedia, and sky views are **not** part of the active rotation yet.
 
 ## Service (Docker host)
 
 ```sh
 docker build -t daily-paper-service .
-docker run --rm --name daily-paper-service -p 8000:8000 daily-paper-service
+docker run --rm --name daily-paper-service -p 8765:8765 daily-paper-service
 # In another terminal, test from the Docker host:
-curl -f http://localhost:8000/api/next-image -o next.png
+curl -f http://localhost:8765/api/next-image -o next.png
+# Preview a specific live page without advancing the Pi's rotation:
+curl -f http://localhost:8765/api/preview/news -o news.png
+curl -f http://localhost:8765/api/preview/xkcd -o xkcd.png
+# The original offline proof page is still available:
+curl -f http://localhost:8765/api/preview/static -o static.png
 ```
 
-No credentials or location are needed for the static page. When adding live views, create a private `.env` from `.env.example` and pass it to Docker with `--env-file .env`. Never commit the real `.env`. For an existing deployment, rebuild and restart the container to get the portrait renderer and installed fonts; update and restart the Pi client too. The old client will reject the new PNG size, and the new client will reject the old landscape PNG.
+The two live pages use public, keyless sources (`xkcd.com/info.0.json` and NPR's public RSS feed); no personal location or API key is needed. The service fetches on each request and caps downloaded bytes and comic image dimensions. Each `/api/next-image` request consumes one turn, even on failure; a failed feed returns 503, the Pi retains its previous image, and the next request tries the other page. Preview requests do not advance the rotation. The turn counter is in process memory and resets to xkcd on service restart; use one Uvicorn worker. No page data or credentials are stored on the Pi. For future location-based views, keep real API keys and location in a private ignored `.env` passed to Docker with `--env-file .env`; never commit it.
+
+For an existing deployment, rebuild and restart the Docker container to get these pages, then migrate the Pi URL below. The endpoint still returns the same portrait PNG dimensions and rotation as the merged proof-of-life implementation, so no Pi firmware or code update is required for these pages.
+
+**Port migration:** after rebuilding and starting the Docker service on port 8765, update the Pi's private .env to set `PAGE_SERVICE_URL=http://<DOCKER_HOST_LAN_IP>:8765` (preserve its other private settings), then restart `daily-paper` on the Pi. The Pi will keep its last image if the URL still points to the old port or the service is temporarily unreachable. Do not edit or commit the actual `.env` in this repository.
 
 ## Pi client
 
@@ -44,4 +53,4 @@ python -m unittest discover -s tests -v
 python static_view.py --preview preview.png
 ```
 
-The preview is generated on your development machine or Docker host, not on the Pi. Mark already confirmed the earlier landscape image displays on his Pi; the new portrait orientation and larger text still need an on-display check after both components are updated.
+The offline preview is generated on your development machine or Docker host, not on the Pi. The live page endpoint was exercised against the public feeds locally, but the new pages' color, orientation, and legibility still need an on-display check after deployment.
