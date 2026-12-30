@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime
 import json
 
+load_dotenv(dotenv_path=".env")
+
 app = FastAPI(title="EInk Dashboard API")
 
 # --- State Management ---
@@ -118,15 +120,15 @@ async def fetch_tide_surf():
 async def fetch_weather_data():
     """Fetches weather forecast from WeatherAPI."""
     wx_key = os.getenv("WEATHERAPI_KEY")
-    zip_code = "90210" # !!! IMPORTANT: REPLACE THIS WITH A REAL ZIP CODE FOR TESTING !!!
-    
-    if not wx_key:
-        raise HTTPException(status_code=500, detail="WEATHERAPI_KEY not found in .env")
-        
-    url = f"http://api.weatherapi.com/v1/forecast.json?key={wx_key}&q={zip_code}&days=2&aqi=no&alerts=no"
-    
+    location = os.getenv("WEATHERAPI_LOCATION")
+
+    if not wx_key or not location:
+        raise HTTPException(status_code=500, detail="WEATHERAPI_KEY or WEATHERAPI_LOCATION not found in .env")
+
+    url = "https://api.weatherapi.com/v1/forecast.json"
+
     async with httpx.AsyncClient() as client:
-        response = await client.get(url)
+        response = await client.get(url, params={"key": wx_key, "q": location, "days": 2, "aqi": "no", "alerts": "no"})
         response.raise_for_status()
         data = response.json()
         
@@ -155,9 +157,10 @@ async def fetch_wikipedia():
 
 async def fetch_cleardarksky():
     """Fetches the CleardarkSky GIF for a specific location."""
-    # Using the location you provided (1530058)
-    location_id = "1530058" 
-    url = f"https://www.cleardarksky.com/c/{location_id}.gif?c=1530058"
+    location_id = os.getenv("CLEARDARKSKY_LOCATION_ID")
+    if not location_id:
+        raise HTTPException(status_code=500, detail="CLEARDARKSKY_LOCATION_ID not found in .env")
+    url = f"https://www.cleardarksky.com/c/{location_id}.gif?c={location_id}"
     # For an image, we just return the URL to be displayed
     return {"url": url, "title": "Night Sky View"}
 

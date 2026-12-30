@@ -3,3 +3,4 @@ uvicorn[standard]
 httpx
 inky
 Pillow
+python-dotenv

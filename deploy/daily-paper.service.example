@@ -1,0 +1,15 @@
+[Unit]
+Description=Daily Paper Inky client
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_PI_USER
+WorkingDirectory=/home/YOUR_PI_USER/daily-paper
+ExecStart=/home/YOUR_PI_USER/.virtualenvs/pimoroni/bin/python /home/YOUR_PI_USER/daily-paper/pi_display.py
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
