@@ -44,6 +44,8 @@ class StaticViewTests(unittest.TestCase):
     def test_service_container_installs_scalable_fonts(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text()
         self.assertIn("fonts-dejavu-core", dockerfile)
+        self.assertIn("live_pages.py", dockerfile)
+        self.assertIn("httpx", (Path(__file__).resolve().parents[1] / "requirements-service.txt").read_text())
 
     def test_preview_creates_1200_by_1600_png_without_hardware(self):
         with tempfile.TemporaryDirectory() as directory:

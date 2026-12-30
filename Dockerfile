@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
     && rm -rf /var/lib/apt/lists/*
 COPY requirements-service.txt ./
 RUN pip install --no-cache-dir -r requirements-service.txt
-COPY page_service.py static_view.py ./
+COPY page_service.py live_pages.py static_view.py ./
 
 USER 10001
 EXPOSE 8765
