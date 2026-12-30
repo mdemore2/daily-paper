@@ -10,5 +10,5 @@ RUN pip install --no-cache-dir -r requirements-service.txt
 COPY page_service.py static_view.py ./
 
 USER 10001
-EXPOSE 8000
-CMD ["uvicorn", "page_service:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 8765
+CMD ["uvicorn", "page_service:app", "--host", "0.0.0.0", "--port", "8765"]
